@@ -1275,3 +1275,18 @@ footer {
 /* Ссылки-кнопки: наследуют цвет текста, а не синий цвет ссылки по умолчанию (контраст WCAG 1.4.3) */
 a.btn { color: inherit; text-decoration: none; display: inline-flex; align-items: center; }
 a.btn.primary { color: #091427; }
+
+
+/* ===== v2: избранное, б/у на карточках, доступность ===== */
+.fav{position:absolute;top:16px;right:16px;z-index:3;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(10,15,28,.78);color:#dbe7fb;font-size:19px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.fav.on{color:#ff6b8a;border-color:#ff6b8a}
+.used{display:block;width:100%;margin:10px 0 0;padding:9px 12px;border-radius:12px;border:1px solid rgba(127,224,172,.4);background:rgba(127,224,172,.1);color:#9ff0c6;font:inherit;font-size:13px;font-weight:700;text-align:left;cursor:pointer}
+.used:hover{background:rgba(127,224,172,.2)}
+.drop{margin:8px 0 0;font-size:12px;font-weight:700;color:#ffd166}
+.drop-inline{color:#ffd166;font-weight:700}
+.used-ad{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:8px 0;padding:12px 14px;text-align:left;cursor:pointer;font:inherit}
+.skip{position:absolute;left:12px;top:-70px;z-index:200;background:#b9d6ff;color:#101d35;padding:10px 14px;border-radius:10px;font-weight:800;text-decoration:none}
+.skip:focus{top:12px}
+a:focus-visible,button:focus-visible,summary:focus-visible,.fav:focus-visible,.used:focus-visible{outline:2px solid #9dc7ff;outline-offset:3px}
+#modal:focus{outline:none}
+.cl img{object-fit:contain}

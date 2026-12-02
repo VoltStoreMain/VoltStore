@@ -9,9 +9,15 @@
   </title>
   <meta content="VoltStore — сравнение смартфонов, каталог флагманов и ресейл с отзывами продавцов. Демонстрационный проект." name="description"/>
   <meta content="#0a0d14" name="theme-color"/>
+  <meta content="website" property="og:type"/>
+  <meta content="VoltStore — смартфоны, сравнение и ресейл" property="og:title"/>
+  <meta content="Каталог флагманов, сравнение до трёх моделей и б/у объявления с отзывами продавцов." property="og:description"/>
+  <meta content="ru_KZ" property="og:locale"/>
+  <link href="favicon.svg" rel="icon" type="image/svg+xml"/>
   <link href="styles.css" rel="stylesheet"/>
  </head>
  <body>
+  <a class="skip" href="#catalog">Перейти к каталогу</a>
   <div id="shop">
    <header class="glass">
     <div class="nav">
@@ -32,6 +38,7 @@
         0
        </b>
       </button>
+      <button class="pillbtn" data-a="favs" aria-label="Избранное">♡ Избранное <b id="nFav">0</b></button>
      </nav>
      <button class="pillbtn" data-a="acct" id="acctBtn">
       👤 Войти
@@ -44,7 +51,7 @@
      </button>
     </div>
    </header>
-   <main class="wrap">
+   <main class="wrap" id="main">
     <div class="hero">
      <span class="eyebrow">
       <span class="pulse">
@@ -73,30 +80,9 @@
       </a>
      </div>
      <div class="hero-metrics">
-      <div>
-       <b>
-        11
-       </b>
-       <span>
-        моделей в каталоге
-       </span>
-      </div>
-      <div>
-       <b>
-        3
-       </b>
-       <span>
-        смартфона в сравнении
-       </span>
-      </div>
-      <div>
-       <b>
-        ₸
-       </b>
-       <span>
-        цены в тенге
-       </span>
-      </div>
+      <div><b id="mModels">—</b><span>моделей в каталоге</span></div>
+      <div><b id="mAds">—</b><span>б/у объявлений сейчас</span></div>
+      <div><b id="mSellers">—</b><span>продавцов на VoltResale</span></div>
      </div>
     </div>
 
@@ -117,7 +103,7 @@
       Открой карточку — увидишь все характеристики и что ещё можно взять за такие же деньги.
      </p>
      <div class="tools">
-      <input id="q" placeholder="Поиск: iPhone, Samsung, Xiaomi…"/>
+      <input id="q" type="search" aria-label="Поиск по каталогу" placeholder="Поиск: iPhone, Samsung, Xiaomi…"/>
       <span class="row" id="types" style="flex:none">
        <button class="btn" data-a="ty" data-k="g">
         🎮 Игровые
@@ -129,12 +115,12 @@
         ⚡ Гибрид
        </button>
       </span>
-      <select id="brand">
+      <select id="brand" aria-label="Бренд">
        <option value="">
         Все бренды
        </option>
       </select>
-      <select id="sort">
+      <select id="sort" aria-label="Сортировка">
        <option value="0">
         Рекомендуемые
        </option>
@@ -145,7 +131,7 @@
         Цена ↓
        </option>
        <option value="3">
-        Рейтинг
+        Оценка редакции
        </option>
       </select>
      </div>
@@ -157,10 +143,7 @@
     
    </main>
    <footer>
-    © VoltStore · 2026 ·
-    <a href="#admin" style="color:inherit">
-     Админ
-    </a>
+    © VoltStore · 2026 · <a href="#catalog" style="color:inherit">Каталог</a> · <a href="#resale" style="color:inherit">Ресейл</a> · <a href="voltcheck.html" style="color:inherit">VoltCheck</a>
    </footer>
   </div>
   <div hidden="" id="rs">
@@ -223,7 +206,7 @@
   </div>
   <div aria-modal="true" class="glass" id="modal" role="dialog">
   </div>
-  <div id="toast">
+  <div id="toast" role="status" aria-live="polite">
   </div>
   <script defer="" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js">
   </script>

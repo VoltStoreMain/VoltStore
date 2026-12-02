@@ -8,12 +8,7 @@
 
 "use strict";
 /* ===== данные: магазин ===== */
-const IMG = {
-    i17: "https://www.apple.com/newsroom/images/2025/09/apple-debuts-iphone-17/geo/article/Apple-iPhone-17-hero-250909_inline.jpg.large.jpg",
-    i15: "https://www.apple.com/newsroom/images/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/article/Apple-iPhone-15-Pro-lineup-hero-230912_Full-Bleed-Image.jpg.large.jpg",
-    s24: "https://images.samsung.com/kz_ru/smartphones/galaxy-s24-ultra/images/galaxy-s24-ultra-highlights-kv.jpg?imbypass=true",
-    x17: "https://i02.appmifile.com/mi-com-product/fly-birds/xiaomi-17/pc/cbsuibuswegr87t387t76tfsvcshvaygu.png?q=85"
-};
+const IMG = { i17: "", i15: "", s24: "", x17: "" };
 const K = ["Год выхода", "Экран", "Процессор", "Память (ОЗУ / ROM)", "Основная камера", "Фронтальная камера", "Батарея", "Зарядка", "ОС и обновления", "Защита", "Связь", "Корпус", "Вес"];
 const S = a => Object.fromEntries(K.map((k, i) => [k, a[i]]));
 const CAM17 = "48 МП осн. + 48 МП ультраширик + 48 МП tele (4×)";
@@ -65,7 +60,13 @@ const AD0 = [
     { id: "a3", sid: "s3", model: "iPhone 16 Pro", mem: "512 ГБ", price: 560000, cond: "Как новое", bat: 98, city: "Алматы", img: "", note: "Куплен 3 месяца назад, чек и гарантия есть.", d: now - 3 * DAY },
     { id: "a4", sid: "s4", model: "Pixel 9 Pro", mem: "256 ГБ", price: 330000, cond: "Отличное", bat: 94, city: "Шымкент", img: "", note: "Оригинальная коробка, без вскрытий.", d: now - 5 * DAY },
     { id: "a5", sid: "s1", model: "iPhone 13", mem: "128 ГБ", price: 170000, cond: "Хорошее", bat: 84, city: "Алматы", img: "", note: "Рабочая лошадка, батарея менялась в сервисе Apple.", d: now - 7 * DAY },
-    { id: "a6", sid: "s3", model: "Xiaomi 14T Pro", mem: "512 ГБ", price: 210000, cond: "Как новое", bat: 97, city: "Алматы", img: "", note: "Пользовался 2 месяца, всё в комплекте.", d: now - 8 * DAY }
+    { id: "a6", sid: "s3", model: "Xiaomi 14T Pro", mem: "512 ГБ", price: 210000, cond: "Как новое", bat: 97, city: "Алматы", img: "", note: "Пользовался 2 месяца, всё в комплекте.", d: now - 8 * DAY },
+    { id: "a7", sid: "s1", model: "iPhone 17 Pro", mem: "256 ГБ", price: 689990, cond: "Как новое", bat: 99, city: "Алматы", img: "", note: "Куплен месяц назад, чек и гарантия на руках.", d: now - 1 * DAY },
+    { id: "a8", sid: "s2", model: "Galaxy S25 Ultra", mem: "256 ГБ", price: 520000, cond: "Отличное", bat: 93, city: "Астана", img: "", note: "Всегда в чехле и со стеклом, полный комплект.", d: now - 2 * DAY },
+    { id: "a9", sid: "s3", model: "Xiaomi 15 Ultra", mem: "512 ГБ", price: 545000, cond: "Отличное", bat: 96, city: "Алматы", img: "", note: "Глобальная версия, камера без следов.", d: now - 4 * DAY },
+    { id: "a10", sid: "s4", model: "Pixel 10 Pro", mem: "256 ГБ", price: 520000, cond: "Как новое", bat: 99, city: "Шымкент", img: "", note: "Коробка и документы на месте.", d: now - 3 * DAY },
+    { id: "a11", sid: "s2", model: "OnePlus 13", mem: "256 ГБ", price: 370000, cond: "Хорошее", bat: 90, city: "Астана", img: "", note: "Небольшие следы на рамке, работает идеально.", d: now - 6 * DAY },
+    { id: "a12", sid: "s3", model: "iPhone 17", mem: "256 ГБ", price: 460000, cond: "Отличное", bat: 97, city: "Алматы", img: "", note: "Пользовался аккуратно, комплект полный.", d: now - 5 * DAY }
 ];
 /* ===== хранилище ===== */
 const $ = s => document.querySelector(s), money = n => "₸" + Number(n).toLocaleString("ru-RU"), esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -78,6 +79,7 @@ const store = { get(k, d) { try {
         localStorage.setItem(k, JSON.stringify(v));
     }
     catch { } } };
+let favs = store.get("vs_fav", {}); const saveFav = () => store.set("vs_fav", favs);
 let cart, cmp, USERS, ORD, bans, ADS, U, revs, chats, sold, bought, ty = [], rv = { p: "list", sid: null, tab: "ads", f: { q: "", city: "", sort: "new" } }, phShown = {};
 function load() {
     const c = store.get("vs_cat", null);
@@ -88,6 +90,7 @@ function load() {
     ORD = store.get("vs_orders", []);
     bans = store.get("vs_bans", {});
     ADS = store.get("vs_ads2", null) || JSON.parse(JSON.stringify(AD0));
+    if (store.get("vs_seed", 0) < 2) { const have = new Set(ADS.map(a => a.id)); AD0.forEach(a => { if (!have.has(a.id)) ADS.push(JSON.parse(JSON.stringify(a))); }); store.set("vs_seed", 2); store.set("vs_ads2", ADS); }
     const sid0 = store.get("vs_sess", null);
     U = USERS.find(u => u.id === sid0 && !bans[u.id]) || null;
     revs = store.get("vs_revs", []);
@@ -101,6 +104,7 @@ function badges() {
     acctBtn();
     $("#nCart").textContent = cart.reduce((n, i) => n + i.qty, 0);
     $("#nCmp").textContent = cmp.length;
+    const nf = $("#nFav"); if (nf) nf.textContent = Object.keys(favs).filter(k => byId(+k)).length;
     const b = $("#cmpbar");
     b.style.display = cmp.length && !/^#(resale|admin)/.test(location.hash) ? "flex" : "none";
     $("#cmpTxt").textContent = "Сравнение: " + cmp.length + " из 3";
@@ -109,16 +113,30 @@ function badges() {
     c.textContent = n;
 }
 /* ===== общее ===== */
-function pic(src, name) { return `<div class="pic">${src ? `<img src="${esc(src)}" alt="${esc(name)}" loading="lazy" decoding="async">` : `<div class="fb">${esc(name)}</div>`}</div>`; }
+const brandOf = n => { n = String(n || "").toLowerCase(); return /iphone/.test(n) ? "Apple" : /galaxy|samsung/.test(n) ? "Samsung" : /pixel/.test(n) ? "Google" : /xiaomi|redmi|poco/.test(n) ? "Xiaomi" : /redmagic/.test(n) ? "RedMagic" : /oneplus/.test(n) ? "OnePlus" : (n.split(" ")[0] || "Phone"); };
+const HUE = { Apple: 215, Samsung: 255, Google: 145, Xiaomi: 22, RedMagic: 350, OnePlus: 5 };
+/* Своя иллюстрация телефона (SVG), если фото нет: работает без интернета и без чужих ссылок. */
+function art(name) {
+    const b = brandOf(name), h = HUE[b] ?? ([...b].reduce((t, c) => t + c.charCodeAt(0), 0) * 7 % 360);
+    const n = esc(name), fs = n.length > 18 ? 13 : 16, c = "#dbe7fb";
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 235"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h},75%,62%)"/><stop offset="1" stop-color="hsl(${(h + 50) % 360},70%,38%)"/></linearGradient></defs><rect x="92" y="12" width="76" height="150" rx="14" fill="#0c1424" stroke="#c7d6ee" stroke-opacity=".55" stroke-width="3"/><rect x="98" y="18" width="64" height="138" rx="9" fill="url(#g)"/><rect x="104" y="24" width="30" height="34" rx="9" fill="#0c1424" fill-opacity=".55"/><circle cx="112" cy="33" r="5" fill="${c}" fill-opacity=".85"/><circle cx="126" cy="33" r="5" fill="${c}" fill-opacity=".85"/><circle cx="119" cy="47" r="5" fill="${c}" fill-opacity=".85"/><text x="130" y="192" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="${fs}" fill="#e6efff">${n}</text><text x="130" y="213" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" letter-spacing="2" fill="#8fa6c8">${esc(b.toUpperCase())}</text></svg>`;
+    return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+}
+function pic(src, name) { const a = art(name); return `<div class="pic"><img src="${esc(src || a)}" alt="${esc(name)}" loading="lazy" decoding="async"${src ? ` data-art="${a}"` : ""}></div>`; }
 addEventListener("error", e => { const t = e.target; if (t.tagName === "IMG" && !t.dataset.x) {
     t.dataset.x = 1;
-    t.outerHTML = `<div class="fb">${esc(t.alt)}</div>`;
+    if (t.dataset.art) t.src = t.dataset.art;
+    else t.outerHTML = `<div class="fb">${esc(t.alt)}</div>`;
 } }, true);
 let tt;
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("show"), 2200); }
-function open(html) { const m = $("#modal"); m.innerHTML = html; m.scrollTop = 0; m.classList.add("show"); $("#ov").classList.add("show"); document.body.classList.add("lock"); }
-function closeM() { $("#modal").classList.remove("show"); $("#ov").classList.remove("show"); document.body.classList.remove("lock"); }
-const head = t => `<div class="mh"><h2>${t}</h2><button class="x" data-a="close" aria-label="Закрыть">×</button></div>`;
+let lastFocus = null;
+const bgEls = () => ["#shop", "#rs", "#adm", "#cmpbar"].map(x => document.querySelector(x)).filter(Boolean);
+function open(html) { const m = $("#modal"); if (!m.classList.contains("show")) lastFocus = document.activeElement; m.innerHTML = html; m.scrollTop = 0; m.setAttribute("aria-labelledby", "mTitle"); m.setAttribute("tabindex", "-1"); m.classList.add("show"); $("#ov").classList.add("show"); document.body.classList.add("lock"); bgEls().forEach(x => x.inert = true); (m.querySelector(".x") || m).focus({ preventScroll: true }); }
+function closeM() { const m = $("#modal"), was = m.classList.contains("show"); m.classList.remove("show"); $("#ov").classList.remove("show"); document.body.classList.remove("lock"); bgEls().forEach(x => x.inert = false); if (was && lastFocus && document.contains(lastFocus) && lastFocus.focus) lastFocus.focus({ preventScroll: true }); lastFocus = null; }
+/* закрытие по действию пользователя: заодно убираем #phone/… из адреса */
+function userClose() { closeM(); if (/^#phone\//.test(location.hash)) { history.replaceState(null, "", location.pathname + location.search + "#catalog"); document.title = BASE_TITLE; } }
+const head = t => `<div class="mh"><h2 id="mTitle">${t}</h2><button class="x" data-a="close" aria-label="Закрыть">×</button></div>`;
 const stars = n => `<span class="stars">${"★".repeat(Math.round(n))}${"☆".repeat(5 - Math.round(n))}</span>`;
 const ago = t => { const d = Math.floor((Date.now() - t) / DAY); return d < 1 ? "сегодня" : d === 1 ? "вчера" : d + " дн. назад"; };
 /* ===== каталог ===== */
@@ -140,25 +158,45 @@ function renderCatalog() {
     // Счётчик найденных моделей и подпись бюджета обновляются при каждом фильтре.
     const count = $("#resultCount");
     if (count) count.textContent = `Найдено моделей: ${l.length}`;
+    try { const lv = live(), set = (id, v) => { const e = $("#" + id); if (e) e.textContent = v; }; set("mModels", P.length); set("mAds", lv.length); set("mSellers", new Set(lv.map(a => a.sid)).size); } catch { }
     const budget = $("#priceValue");
     if (budget) budget.textContent = money(maxCatalogPrice);
-    document.querySelectorAll("#types .btn").forEach(x => x.classList.toggle("on", ty.includes(x.dataset.k)));
-    $("#grid").innerHTML = l.length ? l.map(p => `<article class="card glass"><span class="badge">${p.old ? "SALE" : p.hot ? "ХИТ" : "NEW"}</span>${pic(p.img, p.name)}
- <div class="info"><div class="cat">${p.brand} · ★ ${p.rating}</div><div class="name">${esc(p.name)}</div><div class="tags">${p.t.map(k => `<span class="tg">${TYPE[k]}</span>`).join("")}</div><div class="desc">${esc(p.desc)}</div>
+    document.querySelectorAll("#types .btn").forEach(x => { x.classList.toggle("on", ty.includes(x.dataset.k)); x.setAttribute("aria-pressed", ty.includes(x.dataset.k)); });
+    $("#grid").innerHTML = l.length ? l.map(p => `<article class="card glass"><span class="badge">${p.old ? "SALE" : p.hot ? "ХИТ" : "NEW"}</span>${favBtn(p.id)}${pic(p.img, p.name)}
+ <div class="info"><div class="cat">${p.brand} · <span title="Оценка редакции VoltStore">★ ${p.rating} · оценка редакции</span></div><div class="name">${esc(p.name)}</div><div class="tags">${p.t.map(k => `<span class="tg">${TYPE[k]}</span>`).join("")}</div><div class="desc">${esc(p.desc)}</div>
  <div class="price">${money(p.price)}${p.old ? `<span class="old">${money(p.old)}</span>` : ""}</div>
  <div class="ok ${p.stock ? "" : "out"}">${p.stock ? "✓ Завоз 2025–26 · " + p.stock + " шт." : "✕ Нет в наличии"}</div>
- <div class="row"><button class="btn" data-a="open" data-id="${p.id}">Подробнее</button><button class="btn ${cmp.includes(p.id) ? "on" : ""}" data-a="tcmp" data-id="${p.id}">${cmp.includes(p.id) ? "✓ В сравнении" : "⇄ Сравнить"}</button></div>
- <button class="btn primary mt" style="width:100%" data-a="add" data-id="${p.id}" ${p.stock ? "" : "disabled"}>В корзину</button></div></article>`).join("") : `<div class="empty">Ничего не найдено. Попробуйте другой запрос.</div>`;
+ ${usedLine(p)}${dropLine(p)}<div class="row mt"><button class="btn" data-a="open" data-id="${p.id}">Подробнее</button><button class="btn ${cmp.includes(p.id) ? "on" : ""}" data-a="tcmp" data-id="${p.id}" aria-pressed="${cmp.includes(p.id)}">${cmp.includes(p.id) ? "✓ В сравнении" : "⇄ Сравнить"}</button></div>
+ <button class="btn primary mt" style="width:100%" data-a="add" data-id="${p.id}" ${p.stock ? "" : "disabled"}>В корзину</button></div></article>`).join("") : `<div class="empty">Ничего не найдено. Попробуйте другой запрос или ослабьте фильтры.<br><button class="btn primary mt" data-a="resetf">Сбросить фильтры</button></div>`;
 }
 function alt(p) { return P.filter(x => x.id !== p.id).sort((a, b) => Math.abs(a.price - p.price) - Math.abs(b.price - p.price))[0]; }
 const specTable = o => `<table>${Object.entries(o).map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join("")}</table>`;
 const ul = (l, c) => `<ul>${l.map(x => `<li class="${c}">${esc(x)}</li>`).join("")}</ul>`;
-function openProduct(id) {
-    const p = byId(id), a = alt(p), d = a.price - p.price, dt = d === 0 ? "цена одинаковая" : (d > 0 ? `на ${money(d)} дороже` : `на ${money(-d)} дешевле`);
+/* ===== б/у предложения, избранное, ссылки на модели ===== */
+const BASE_TITLE = "VoltStore — флагманы 2025–2026";
+const norm = x => String(x || "").toLowerCase().replace(/samsung|apple|google/g, "").replace(/[^a-z0-9а-я]/g, "");
+const usedFor = p => live().filter(a => norm(a.model) === norm(p.name)).sort((x, y) => x.price - y.price);
+function usedLine(p) { const l = usedFor(p); if (!l.length) return ""; const m = l[0].price, pc = Math.round((p.price - m) / p.price * 100); return `<button class="used" data-a="open" data-id="${p.id}">♻ Б/у от ${money(m)} · ${l.length} объявл.${pc > 0 ? ` · дешевле на ${pc}%` : ""}</button>`; }
+const dropLine = p => favs[p.id] && p.price < favs[p.id] ? `<div class="drop">▼ Подешевело на ${money(favs[p.id] - p.price)} с тех пор, как вы добавили в избранное</div>` : "";
+const favBtn = id => `<button class="fav ${favs[id] ? "on" : ""}" data-a="fav" data-id="${id}" aria-pressed="${!!favs[id]}" aria-label="${favs[id] ? "Убрать из избранного" : "Добавить в избранное"}">${favs[id] ? "♥" : "♡"}</button>`;
+function usedBlock(p) {
+    const u = usedFor(p), oth = u.length ? [] : live().filter(a => brandOf(a.model) === p.brand).sort((x, y) => x.price - y.price).slice(0, 3), l = u.length ? u.slice(0, 4) : oth;
+    if (!l.length) return `<h3>♻ Б/у на VoltResale</h3><p class="note">Пока нет объявлений по этой модели. <a href="#resale">Посмотреть все б/у</a></p>`;
+    return `<h3>♻ Б/у на VoltResale</h3><p class="note">${u.length ? "Эта же модель от частных продавцов. Перед покупкой проверяйте телефон лично." : "Этой модели б/у пока нет, вот другие " + esc(p.brand) + ":"}</p>` + l.map(a => `<button class="glass used-ad" data-a="ad" data-id="${a.id}" style="color:inherit"><span><b>${esc(a.model)}</b> · ${esc(a.mem)} · ${esc(a.cond)}<span class="note" style="display:block">📍 ${esc(a.city)}</span></span><b>${money(a.price)}</b></button>`).join("");
+}
+function openProduct(id) { const h = "#phone/" + id; if (location.hash === h) showProduct(id); else location.hash = h; }
+function openFavs() {
+    const l = Object.keys(favs).map(Number).filter(byId);
+    if (!l.length) return open(head("Избранное") + `<p class="note">Пока пусто. Нажмите ♡ на карточке телефона: если цена снизится, мы покажем отметку.</p>`);
+    open(head("Избранное") + `<p class="note">Список хранится в этом браузере.</p>` + l.map(id => { const p = byId(id), was = favs[id]; return `<div class="cl"><img src="${esc(p.img || art(p.name))}" alt="" data-art="${art(p.name)}"><div class="g"><b>${esc(p.name)}</b><div class="note">${money(p.price)}${p.price < was ? ` · <span class="drop-inline">▼ было ${money(was)}</span>` : ""}</div></div><button class="btn" data-a="open" data-id="${p.id}">Открыть</button><button class="x" data-a="favrm" data-id="${p.id}" aria-label="Убрать ${esc(p.name)} из избранного">×</button></div>`; }).join(""));
+}
+function showProduct(id) {
+    const p = byId(id), a = alt(p), ub = usedBlock(p), d = a.price - p.price, dt = d === 0 ? "цена одинаковая" : (d > 0 ? `на ${money(d)} дороже` : `на ${money(-d)} дешевле`);
+    document.title = p.name + " — VoltStore";
     open(head(esc(p.name)) + `<div class="two"><div>${pic(p.img, p.name)}<div class="tags">${p.t.map(k => `<span class="tg">${TYPE[k]}</span>`).join("")}</div><div class="price">${money(p.price)}${p.old ? `<span class="old">${money(p.old)}</span>` : ""}</div>
- <div class="row mt"><button class="btn primary" data-a="add" data-id="${p.id}" ${p.stock ? "" : "disabled"}>В корзину</button><button class="btn" data-a="tcmp" data-id="${p.id}" data-keep="1">⇄ Сравнить</button></div></div>
+ <div class="note mt">Оценка редакции VoltStore: ★ ${p.rating} из 5</div><div class="row mt"><button class="btn primary" data-a="add" data-id="${p.id}" ${p.stock ? "" : "disabled"}>В корзину</button><button class="btn" data-a="tcmp" data-id="${p.id}" data-keep="1">⇄ Сравнить</button><button class="btn ${favs[p.id] ? "on" : ""}" data-a="fav" data-id="${p.id}" data-txt="1" aria-pressed="${!!favs[p.id]}">${favs[p.id] ? "♥ В избранном" : "♡ В избранное"}</button><button class="btn" data-a="share" data-id="${p.id}">🔗 Ссылка</button></div></div>
  <div><h3 style="margin-top:0">Характеристики</h3>${specTable(p.s)}</div></div>
- <h3>За те же деньги: ${esc(a.name)} (${dt})</h3><div class="cmp">
+ ${ub}<h3>За те же деньги: ${esc(a.name)} (${dt})</h3><div class="cmp">
  <div><b>${esc(p.name)}</b> — плюсы${ul(p.pro, "p")}Минусы${ul(p.con, "c")}</div>
  <div><b>${esc(a.name)}</b> — плюсы${ul(a.pro, "p")}Минусы${ul(a.con, "c")}<button class="btn mt" data-a="open" data-id="${a.id}">Открыть ${esc(a.name)}</button></div></div>
  <h3>Сравнение характеристик</h3><div style="overflow:auto"><table><tr><th></th><th>${esc(p.name)}</th><th>${esc(a.name)}</th></tr>${K.map(k => `<tr><td>${k}</td><td>${esc(p.s[k])}</td><td>${esc(a.s[k])}</td></tr>`).join("")}</table></div>`);
@@ -183,7 +221,7 @@ function openCart() {
     const sum = cart.reduce((s, i) => s + byId(i.id).price * i.qty, 0);
     open(head("Корзина") + cart.map(i => {
         const p = byId(i.id);
-        return `<div class="cl">${p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}">` : ""}<div class="g"><b>${esc(p.name)}</b><div class="note">${money(p.price)}</div></div>
+        return `<div class="cl"><img src="${esc(p.img || art(p.name))}" alt="${esc(p.name)}" data-art="${art(p.name)}"><div class="g"><b>${esc(p.name)}</b><div class="note">${money(p.price)}</div></div>
  <div class="q"><button data-a="qty" data-id="${p.id}" data-d="-1">−</button><b>${i.qty}</b><button data-a="qty" data-id="${p.id}" data-d="1">+</button></div><button class="x" data-a="del" data-id="${p.id}">×</button></div>`;
     }).join("") +
         `<div class="price">Итого: ${money(sum)}</div><button class="btn primary" style="width:100%" data-a="order">Оформить заказ</button>`);
@@ -289,8 +327,13 @@ function openPublish() {
 /* ===== действия ===== */
 const go = (p, sid) => { rv.p = p; rv.sid = sid || null; rv.tab = "ads"; closeM(); renderRS(); scrollTo(0, 0); };
 const A = {
-    close: closeM, cart: openCart, cmp: openCompare, pub: openPublish, order: openOrder,
+    close: userClose, cart: openCart, cmp: openCompare, pub: openPublish, order: openOrder,
     open: e => openProduct(+e.id), ad: e => openAd(e.id), chat: e => openChat(e.id),
+    fav: e => { const id = +e.id, p = byId(id); if (!p) return; if (favs[id]) { delete favs[id]; toast("Убрано из избранного"); } else { favs[id] = p.price; toast("Добавлено в избранное"); } saveFav(); badges(); document.querySelectorAll(`[data-a="fav"][data-id="${id}"]`).forEach(b => { const on = !!favs[id]; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); if (b.dataset.txt) b.textContent = on ? "♥ В избранном" : "♡ В избранное"; else { b.textContent = on ? "♥" : "♡"; b.setAttribute("aria-label", on ? "Убрать из избранного" : "Добавить в избранное"); } }); },
+    favrm: e => { delete favs[+e.id]; saveFav(); badges(); renderCatalog(); openFavs(); },
+    favs: openFavs,
+    share: e => { const u = location.origin + location.pathname + "#phone/" + e.id; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast("Ссылка скопирована"), () => toast(u)); },
+    resetf: () => $("#resetFilters").click(),
     ty: e => { const i = ty.indexOf(e.k); i < 0 ? ty.push(e.k) : ty.splice(i, 1); renderCatalog(); },
     add: e => { const p = byId(+e.id), i = cart.find(x => x.id === p.id); if (i && i.qty >= p.stock)
         return toast("Больше нет в наличии"); i ? i.qty++ : cart.push({ id: p.id, qty: 1 }); save(); toast(p.name + " — в корзине"); },
@@ -395,7 +438,7 @@ document.addEventListener("click", ev => {
         return;
     }
     if (ev.target.id === "ov")
-        return closeM();
+        return userClose();
     const el = ev.target.closest("[data-a]");
     if (el && A[el.dataset.a])
         A[el.dataset.a](el.dataset, el);
@@ -596,7 +639,7 @@ document.addEventListener("submit", ev => {
     }
 });
 addEventListener("keydown", e => { if (e.key === "Escape")
-    closeM(); });
+    userClose(); });
 ["q", "sort", "brand"].forEach(i => $("#" + i).addEventListener("input", renderCatalog));
 /* ===== админ-панель (#admin) ===== */
 const h53 = (str, seed = 0) => { let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed; for (let i = 0, ch; i < str.length; i++) {
@@ -738,14 +781,22 @@ function route() {
         scrollTo(0, 0);
     }
     else if (r) {
+        document.title = "VoltResale — б/у смартфоны";
         rv.p = "list";
         renderRS();
     }
     else {
-        document.title = "VoltStore — флагманы 2025–2026";
+        const ph = /^#phone\/(\d+)/.exec(location.hash);
+        document.title = BASE_TITLE;
         renderCatalog();
-        const el = document.getElementById(location.hash.slice(1));
-        el ? el.scrollIntoView() : scrollTo(0, 0);
+        if (ph) {
+            if (byId(+ph[1])) showProduct(+ph[1]);
+            else { toast("Такой модели нет в каталоге"); history.replaceState(null, "", location.pathname + location.search + "#catalog"); }
+        }
+        else {
+            const el = document.getElementById(location.hash.slice(1));
+            el ? el.scrollIntoView() : scrollTo(0, 0);
+        }
     }
     badges();
 }

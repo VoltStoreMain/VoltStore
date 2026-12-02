@@ -163,7 +163,11 @@
         const h = location.hash;
         if (h.startsWith("#admin")) renderAdm();
         else if (h.startsWith("#resale")) renderRS();
-        else renderCatalog();
+        else {
+            renderCatalog();
+            const m = /^#phone\/(\d+)/.exec(h);
+            if (m && byId(+m[1]) && $("#modal").classList.contains("show")) showProduct(+m[1]);   // данные из базы пришли позже демо-данных
+        }
         badges();
     }
     async function refreshData() {

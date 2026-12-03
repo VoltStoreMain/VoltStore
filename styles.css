@@ -1290,3 +1290,24 @@ a.btn.primary { color: #091427; }
 a:focus-visible,button:focus-visible,summary:focus-visible,.fav:focus-visible,.used:focus-visible{outline:2px solid #9dc7ff;outline-offset:3px}
 #modal:focus{outline:none}
 .cl img{object-fit:contain}
+
+/* ===== v3: подбор и помощник ===== */
+.recs{padding:16px;margin:0 0 18px}
+.recs .rh{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.rg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.rc{padding:12px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.05);display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.why{font-size:12px;color:#9ff0c6;margin-bottom:6px}
+.sp{justify-content:space-between;align-items:center}
+.chat{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto;padding:4px}
+.msg{padding:10px 13px;border-radius:14px;max-width:92%;line-height:1.45}
+.msg.b{background:rgba(255,255,255,.08);align-self:flex-start}
+.msg.u{background:rgba(143,208,255,.22);align-self:flex-end}
+.msg .btn{margin:2px 4px 2px 0;text-align:left}
+
+/* якоря не прячутся под закреплённой шапкой */
+html{scroll-padding-top:100px}
+
+/* v4: заметнее кнопки сравнения и отключения подбора */
+button[data-a="tcmp"]{border-color:#8fd0ff;color:#d6ebff;font-weight:700}
+button[data-a="tcmp"].on{background:rgba(143,208,255,.28)}
+.btn.off{border-color:#ff9db3;color:#ffd0da;font-weight:700}

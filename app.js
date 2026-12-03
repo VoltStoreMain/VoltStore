@@ -80,6 +80,9 @@ const store = { get(k, d) { try {
     }
     catch { } } };
 let favs = store.get("vs_fav", {}); const saveFav = () => store.set("vs_fav", favs);
+/* Персональный подбор: данные только в браузере, можно выключить и очистить */
+let pers = Object.assign({ on: true, hist: [], t: [], max: 0 }, store.get("vs_pers", {}));
+const savePers = () => store.set("vs_pers", pers);
 let cart, cmp, USERS, ORD, bans, ADS, U, revs, chats, sold, bought, ty = [], rv = { p: "list", sid: null, tab: "ads", f: { q: "", city: "", sort: "new" } }, phShown = {};
 function load() {
     const c = store.get("vs_cat", null);
@@ -159,6 +162,7 @@ function renderCatalog() {
     const count = $("#resultCount");
     if (count) count.textContent = `Найдено моделей: ${l.length}`;
     try { const lv = live(), set = (id, v) => { const e = $("#" + id); if (e) e.textContent = v; }; set("mModels", P.length); set("mAds", lv.length); set("mSellers", new Set(lv.map(a => a.sid)).size); } catch { }
+    renderRecs();
     const budget = $("#priceValue");
     if (budget) budget.textContent = money(maxCatalogPrice);
     document.querySelectorAll("#types .btn").forEach(x => { x.classList.toggle("on", ty.includes(x.dataset.k)); x.setAttribute("aria-pressed", ty.includes(x.dataset.k)); });
@@ -190,9 +194,73 @@ function openFavs() {
     if (!l.length) return open(head("Избранное") + `<p class="note">Пока пусто. Нажмите ♡ на карточке телефона: если цена снизится, мы покажем отметку.</p>`);
     open(head("Избранное") + `<p class="note">Список хранится в этом браузере.</p>` + l.map(id => { const p = byId(id), was = favs[id]; return `<div class="cl"><img src="${esc(p.img || art(p.name))}" alt="" data-art="${art(p.name)}"><div class="g"><b>${esc(p.name)}</b><div class="note">${money(p.price)}${p.price < was ? ` · <span class="drop-inline">▼ было ${money(was)}</span>` : ""}</div></div><button class="btn" data-a="open" data-id="${p.id}">Открыть</button><button class="x" data-a="favrm" data-id="${p.id}" aria-label="Убрать ${esc(p.name)} из избранного">×</button></div>`; }).join(""));
 }
+/* ===== Подбор по интересам и помощник (работают по правилам, без внешнего ИИ) ===== */
+const TYN = { g: "игры", c: "камера", h: "всё сразу" };
+const TYB = { g: "🎮 Игры", c: "📷 Камера", h: "⚡ Всё сразу" };
+const BUD = [400000, 600000, 900000];
+function trackView(id) { if (!pers.on) return; pers.hist = [id, ...pers.hist.filter(x => x !== id)].slice(0, 10); savePers(); }
+function recs() {
+    if (!pers.on) return [];
+    const w = {}, add = (id, k) => { w[id] = (w[id] || 0) + k; };
+    pers.hist.forEach(id => add(id, 1)); Object.keys(favs).forEach(id => add(+id, 3)); cmp.forEach(id => add(id, 2));
+    const ids = Object.keys(w).map(Number).filter(byId), bw = {}, tw = {}; let sum = 0, pc = 0;
+    ids.forEach(id => { const p = byId(id); bw[p.brand] = (bw[p.brand] || 0) + w[id]; p.t.forEach(k => tw[k] = (tw[k] || 0) + w[id]); sum += w[id]; pc += p.price * w[id]; });
+    pers.t.forEach(k => tw[k] = (tw[k] || 0) + 3);
+    if (!sum && !pers.t.length && !pers.max) return [];
+    const center = sum ? pc / sum : pers.max * .8;
+    return P.filter(p => !ids.includes(p.id) && p.stock > 0 && (!pers.max || p.price <= pers.max)).map(p => {
+        const b = bw[p.brand] || 0, t = p.t.reduce((q, k) => q + (tw[k] || 0), 0), near = center ? Math.max(0, 1 - Math.abs(p.price - center) / center) : 0;
+        const why = b ? "Вы смотрели " + p.brand : t ? "Подходит: " + p.t.filter(k => tw[k]).map(k => TYN[k]).join(", ") : near > .5 && sum ? "Близко по цене к вашему выбору" : "В вашем бюджете";
+        return { p, why, s: b * 2 + t + near * 3 + (p.hot ? .5 : 0) };
+    }).sort((x, y) => y.s - x.s).slice(0, 4);
+}
+function renderRecs() {
+    const el = $("#recs"); if (!el) return;
+    if (!pers.on) { el.innerHTML = `<div class="glass recs"><div class="rh"><b>Персональный подбор выключен</b><span class="row"><button class="btn primary" data-a="pon">Включить подбор</button><button class="btn" data-a="helper">💬 Помощник</button><button class="btn" data-a="pers">Настроить</button></span></div></div>`; return; }
+    const r = recs(), hd = `<div class="rh"><div><b>✦ Подобрано для вас</b><div class="note">По просмотрам, избранному и сравнению. Данные только в вашем браузере.</div></div><span class="row"><button class="btn" data-a="helper">💬 Помощник</button><button class="btn" data-a="pers">⚙ Настройки</button><button class="btn off" data-a="poff">Выключить подбор</button></span></div>`;
+    if (!r.length) { el.innerHTML = `<div class="glass recs">${hd}<p class="note">Пока мало данных. Выберите, что для вас важно:</p><div class="row">${["g", "c", "h"].map(k => `<button class="btn" data-a="pt" data-k="${k}">${TYB[k]}</button>`).join("")}${BUD.map(m => `<button class="btn" data-a="pm" data-m="${m}">до ${money(m)}</button>`).join("")}</div></div>`; return; }
+    el.innerHTML = `<div class="glass recs">${hd}<div class="rg">${r.map(x => `<div class="rc"><div class="cat">${esc(x.p.brand)}</div><b>${esc(x.p.name)}</b><div class="price">${money(x.p.price)}</div><span class="why">${esc(x.why)}</span><button class="btn" data-a="open" data-id="${x.p.id}">Открыть</button></div>`).join("")}</div></div>`;
+}
+function openPers() {
+    const h = pers.hist.filter(byId), chip = (a, k, on, txt) => `<button class="btn ${on ? "on" : ""}" data-a="${a}" data-${a === "pt" ? "k" : "m"}="${k}" aria-pressed="${on}">${txt}</button>`;
+    open(head("Настройки подбора") +
+        `<div class="row sp"><div><b>Персональный подбор</b><div class="note">Показывает модели, похожие на те, что вы смотрели.</div></div><button class="btn ${pers.on ? "on" : ""}" role="switch" aria-checked="${pers.on}" data-a="ptoggle">${pers.on ? "Включён" : "Выключен"}</button></div>` +
+        `<h3>Что для вас важно</h3><div class="row">${["g", "c", "h"].map(k => chip("pt", k, pers.t.includes(k), TYB[k])).join("")}</div><div class="row mt">${BUD.map(m => chip("pm", m, pers.max === m, "до " + money(m))).join("")}</div>` +
+        `<h3>История действий</h3><div class="note">Просмотрено моделей: ${h.length} · в избранном: ${Object.keys(favs).filter(k => byId(+k)).length} · в сравнении: ${cmp.length}</div>` +
+        (h.length ? h.map(id => `<button class="glass used-ad" data-a="open" data-id="${id}" style="color:inherit"><span>${esc(byId(id).name)}</span><b>${money(byId(id).price)}</b></button>`).join("") : `<p class="note">Пока пусто.</p>`) +
+        `<div class="row mt"><button class="btn" data-a="pclear">Очистить историю и интересы</button></div><p class="note mt">Данные хранятся только в вашем браузере и никуда не отправляются. Выключите подбор, и блок «Подобрано для вас» исчезнет.</p>`);
+}
+let hm = [];
+function openHelper() { if (!hm.length) hm = [{ r: "b", h: "Привет! Напишите бюджет и что важно: игры, камера или всё сразу. Я подберу до 3 моделей из каталога. Цены беру только из каталога и объявлений, ничего не выдумываю. Примеры: «до 600 000 для камеры», «что взять б/у?» или нажмите готовый вопрос ниже." }]; drawHelper(); }
+function drawHelper() {
+    open(head("Помощник по выбору") + `<div class="chat" id="hlog" aria-live="polite">${hm.map(m => `<div class="msg ${m.r}">${m.h}</div>`).join("")}</div><div class="row mt">${["До 500 000 для игр", "Лучшая камера", "Что взять б/у?"].map(q => `<button class="btn" data-a="hq" data-q="${q}">${q}</button>`).join("")}</div><form id="helperForm" class="row mt"><input name="q" aria-label="Сообщение помощнику" placeholder="Например: до 600 000 для камеры" autocomplete="off" maxlength="200" style="flex:1;min-width:0"><button class="btn primary">Отправить</button></form>`);
+    const l = $("#hlog"); if (l) l.scrollTop = l.scrollHeight;
+    const f = document.querySelector("#helperForm input"); if (f) f.focus({ preventScroll: true });
+}
+function helperAsk(text) { text = String(text || "").trim().slice(0, 200); if (!text) return; hm.push({ r: "u", h: esc(text) }); hm.push({ r: "b", h: helperReply(text) }); if (hm.length > 30) hm = hm.slice(-30); drawHelper(); }
+function helperReply(text) {
+    const t = text.toLowerCase().replace(/(\d)\s+(?=\d{3}(\D|$))/g, "$1");
+    let max = 0, m;
+    if ((m = t.match(/(\d+(?:[.,]\d+)?)\s*(к|k|тыс)/))) max = Math.round(parseFloat(m[1].replace(",", ".")) * 1000);
+    else if ((m = t.match(/\d{5,7}/))) max = +m[0];
+    const kinds = []; if (/игр|game|pubg|геймер/.test(t)) kinds.push("g"); if (/камер|фото|съ[её]мк|видео/.test(t)) kinds.push("c"); if (/всё сразу|все сразу|универс|гибрид/.test(t)) kinds.push("h");
+    const br = [...new Set(P.map(p => p.brand))].filter(b => t.includes(b.toLowerCase()));
+    const link = p => `<button class="btn" data-a="open" data-id="${p.id}">${esc(p.name)} · ${money(p.price)}</button>`, adLink = a => `<button class="btn" data-a="ad" data-id="${a.id}">${esc(a.model)} · ${money(a.price)}</button>`;
+    if (/б\/у|(^|\s)бу($|[\s.,!?])|подержан|вторичк|ресейл/.test(t)) {
+        const u = live().filter(a => !max || a.price <= max).sort((x, y) => x.price - y.price).slice(0, 3);
+        return u.length ? `Б/у объявления${max ? " до " + money(max) : ""}:<div class="row mt">${u.map(adLink).join("")}</div>Перед покупкой проверьте телефон лично: IMEI, экран, батарею.` : `Подходящих б/у объявлений сейчас нет. Загляните в <a href="#resale">Ресейл</a> позже.`;
+    }
+    if (!max && !kinds.length && !br.length) { const r = recs(); return r.length ? `Уточните бюджет или задачу. Пока предлагаю то, что похоже на ваши просмотры:<div class="row mt">${r.map(x => link(x.p)).join("")}</div>` : "Напишите бюджет и что важно: игры, камера или всё сразу. Например: «до 600 000 для камеры»."; }
+    let l = P.filter(p => p.stock > 0 && (!max || p.price <= max) && (!kinds.length || kinds.some(k => p.t.includes(k))) && (!br.length || br.includes(p.brand))).sort((x, y) => y.rating - x.rating).slice(0, 3);
+    if (l.length) return `Подходящие модели (по оценке редакции):<div class="row mt">${l.map(link).join("")}</div>`;
+    l = P.filter(p => p.stock > 0).sort((x, y) => Math.abs(x.price - (max || x.price)) - Math.abs(y.price - (max || y.price))).slice(0, 2);
+    return `По таким условиям в каталоге ничего нет. Ближайшие по цене:<div class="row mt">${l.map(link).join("")}</div>Можно посмотреть и <a href="#resale">б/у</a>.`;
+}
+document.addEventListener("submit", e => { if (e.target.id === "helperForm") { e.preventDefault(); helperAsk(new FormData(e.target).get("q")); } });
 function showProduct(id) {
     const p = byId(id), a = alt(p), ub = usedBlock(p), d = a.price - p.price, dt = d === 0 ? "цена одинаковая" : (d > 0 ? `на ${money(d)} дороже` : `на ${money(-d)} дешевле`);
     document.title = p.name + " — VoltStore";
+    trackView(id);
     open(head(esc(p.name)) + `<div class="two"><div>${pic(p.img, p.name)}<div class="tags">${p.t.map(k => `<span class="tg">${TYPE[k]}</span>`).join("")}</div><div class="price">${money(p.price)}${p.old ? `<span class="old">${money(p.old)}</span>` : ""}</div>
  <div class="note mt">Оценка редакции VoltStore: ★ ${p.rating} из 5</div><div class="row mt"><button class="btn primary" data-a="add" data-id="${p.id}" ${p.stock ? "" : "disabled"}>В корзину</button><button class="btn" data-a="tcmp" data-id="${p.id}" data-keep="1">⇄ Сравнить</button><button class="btn ${favs[p.id] ? "on" : ""}" data-a="fav" data-id="${p.id}" data-txt="1" aria-pressed="${!!favs[p.id]}">${favs[p.id] ? "♥ В избранном" : "♡ В избранное"}</button><button class="btn" data-a="share" data-id="${p.id}">🔗 Ссылка</button></div></div>
  <div><h3 style="margin-top:0">Характеристики</h3>${specTable(p.s)}</div></div>
@@ -329,6 +397,13 @@ const go = (p, sid) => { rv.p = p; rv.sid = sid || null; rv.tab = "ads"; closeM(
 const A = {
     close: userClose, cart: openCart, cmp: openCompare, pub: openPublish, order: openOrder,
     open: e => openProduct(+e.id), ad: e => openAd(e.id), chat: e => openChat(e.id),
+    poff: () => { pers.on = false; savePers(); renderCatalog(); toast("Подбор выключен. Включить можно в том же месте"); },
+    pon: () => { pers.on = true; savePers(); renderCatalog(); toast("Подбор включён"); },
+    pers: openPers, helper: openHelper, hq: e => helperAsk(e.q),
+    ptoggle: () => { pers.on = !pers.on; savePers(); renderCatalog(); openPers(); },
+    pclear: () => { pers = { on: pers.on, hist: [], t: [], max: 0 }; savePers(); renderCatalog(); openPers(); toast("История и интересы очищены"); },
+    pt: e => { const i = pers.t.indexOf(e.k); i >= 0 ? pers.t.splice(i, 1) : pers.t.push(e.k); savePers(); renderCatalog(); if ($("#modal").classList.contains("show")) openPers(); },
+    pm: e => { pers.max = pers.max === +e.m ? 0 : +e.m; savePers(); renderCatalog(); if ($("#modal").classList.contains("show")) openPers(); },
     fav: e => { const id = +e.id, p = byId(id); if (!p) return; if (favs[id]) { delete favs[id]; toast("Убрано из избранного"); } else { favs[id] = p.price; toast("Добавлено в избранное"); } saveFav(); badges(); document.querySelectorAll(`[data-a="fav"][data-id="${id}"]`).forEach(b => { const on = !!favs[id]; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); if (b.dataset.txt) b.textContent = on ? "♥ В избранном" : "♡ В избранное"; else { b.textContent = on ? "♥" : "♡"; b.setAttribute("aria-label", on ? "Убрать из избранного" : "Добавить в избранное"); } }); },
     favrm: e => { delete favs[+e.id]; saveFav(); badges(); renderCatalog(); openFavs(); },
     favs: openFavs,
